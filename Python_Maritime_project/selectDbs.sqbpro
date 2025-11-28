@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="selectDbs.db" readonly="0" foreign_keys="0" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="3"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="419"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title=".Browsables" custom_title="0" dock_id="1" table="0,10:Browsables"/><dock_state state="000000ff00000000fd00000001000000020000000000000000fc0100000001fb000000160064006f0063006b00420072006f00770073006500310100000000ffffffff0000011800ffffff000000000000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings/></tab_browse><tab_sql><sql name="SQL 1*">-- Enable FK enforcement in SQLite (must be set per connection/session)
+PRAGMA foreign_keys = ON;
+
+BEGIN TRANSACTION;
+
+CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  username VARCHAR(100) NOT NULL UNIQUE,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  role VARCHAR(50),
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+
+-- VESSELS table
+CREATE TABLE vessels (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  imo_number TEXT,
+  name TEXT NOT NULL,
+  type TEXT,
+  flag TEXT,
+  cargo_type TEXT,
+  operator TEXT,
+  last_position_lat REAL,
+  last_position_lon REAL,
+  last_update TEXT
+);
+
+-- PORTS table
+CREATE TABLE ports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  location TEXT,
+  country TEXT,
+  congestion_score REAL,
+  avg_wait_time REAL,
+  arrivals INTEGER DEFAULT 0,
+  departures INTEGER DEFAULT 0,
+  last_update TEXT
+);
+
+-- VOYAGES table
+CREATE TABLE voyages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  vessel_id INTEGER NOT NULL,
+  port_from INTEGER NOT NULL,
+  port_to INTEGER NOT NULL,
+  departure_time TEXT,
+  arrival_time TEXT,
+  status TEXT,
+
+  CONSTRAINT fk_voyage_vessel
+    FOREIGN KEY (vessel_id) REFERENCES vessels(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_voyage_port_from
+    FOREIGN KEY (port_from) REFERENCES ports(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_voyage_port_to
+    FOREIGN KEY (port_to) REFERENCES ports(id) ON DELETE RESTRICT
+);
+
+-- EVENTS table
+CREATE TABLE events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  vessel_id INTEGER NOT NULL,
+  event_type TEXT,
+  location TEXT,
+  timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
+  details TEXT,
+
+  CONSTRAINT fk_event_vessel
+    FOREIGN KEY (vessel_id) REFERENCES vessels(id) ON DELETE CASCADE
+);
+
+-- NOTIFICATIONS table
+CREATE TABLE notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  vessel_id INTEGER,    -- optional: may be NULL
+  event_id INTEGER,     -- optional: may be NULL
+  message TEXT,
+  type TEXT,
+  timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_notification_user
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_notification_vessel
+    FOREIGN KEY (vessel_id) REFERENCES vessels(id) ON DELETE SET NULL,
+  CONSTRAINT fk_notification_event
+    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL
+);
+
+COMMIT;
+</sql><sql name="SQL 2*">select * from main.users;
+select * from main.voyages;
+select * from main.vessels;
+select * from main.events;
+select * from main.notifications;
+select * from main.ports;
+
+</sql><current_tab id="1"/></tab_sql></sqlb_project>
